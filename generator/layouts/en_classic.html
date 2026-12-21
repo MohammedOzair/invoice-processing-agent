@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<style>
+{{ font_css | safe }}
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 16mm 15mm;
+  font-family: {{ "Georgia, 'Times New Roman', serif" if spec.latin_font == "serif" else "Helvetica, Arial, sans-serif" }};
+  font-size: 10pt; color: #1a1a1a;
+}
+.top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #1f3a5f; padding-bottom: 6mm; }
+.seller-name { font-size: 16pt; font-weight: 700; color: #1f3a5f; }
+.muted { color: #555; }
+h1 { margin: 0; font-size: 22pt; letter-spacing: 2px; color: #1f3a5f; text-align: right; }
+.meta { margin-top: 3mm; border-collapse: collapse; margin-left: auto; }
+.meta td { padding: 0.6mm 0 0.6mm 4mm; }
+.meta td:first-child { color: #555; text-align: right; }
+.parties { display: flex; gap: 10mm; margin: 7mm 0 6mm; }
+.parties > div { flex: 1; }
+.label { font-size: 8pt; text-transform: uppercase; color: #777; letter-spacing: 1px; margin-bottom: 1mm; }
+table.items { width: 100%; border-collapse: collapse; }
+table.items th { background: #1f3a5f; color: #fff; padding: 2mm; text-align: left; font-weight: 600; }
+table.items td { padding: 1.8mm 2mm; border-bottom: 1px solid #ddd; }
+table.items .r { text-align: right; }
+.bottom { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 6mm; }
+.totals { border-collapse: collapse; min-width: 75mm; }
+.totals td { padding: 1.5mm 2mm; }
+.totals td.r { text-align: right; }
+.totals tr.grand td { border-top: 2px solid #1f3a5f; font-weight: 700; font-size: 12pt; }
+.qr img { width: 30mm; height: 30mm; }
+.foot { margin-top: 10mm; color: #777; font-size: 9pt; }
+</style>
+</head>
+<body>
+<div class="top">
+  <div>
+    <div class="seller-name">{{ inv.seller_name }}</div>
+    <div class="muted">{{ inv.seller_address }}</div>
+    <div class="muted">{{ T.vat_no }} {{ inv.seller_vat_number }}</div>
+  </div>
+  <div>
+    <h1>{{ T.title }}</h1>
+    <table class="meta">
+      <tr><td>{{ T.invoice_no }}</td><td>{{ inv.invoice_number }}</td></tr>
+      <tr><td>{{ T.issue_date }}</td><td>{{ f.date(inv.issue_date) }}</td></tr>
+      {% if inv.due_date %}<tr><td>{{ T.due_date }}</td><td>{{ f.date(inv.due_date) }}</td></tr>{% endif %}
+      {% if inv.po_number %}<tr><td>{{ T.po }}</td><td>{{ inv.po_number }}</td></tr>{% endif %}
+    </table>
+  </div>
+</div>
+
+<div class="parties">
+  <div>
+    <div class="label">{{ T.buyer }}</div>
+    <div><b>{{ inv.buyer_name }}</b></div>
+    <div>{{ inv.buyer_address }}</div>
+    {% if inv.buyer_vat_number %}<div>{{ T.vat_no }} {{ inv.buyer_vat_number }}</div>{% endif %}
+  </div>
+</div>
+
+<table class="items">
+  <thead><tr>
+    <th>{{ T.no }}</th><th>{{ T.desc }}</th><th class="r">{{ T.qty }}</th>
+    <th class="r">{{ T.unit_price }}</th><th class="r">{{ T.amount }}</th>
+  </tr></thead>
+  <tbody>
+  {% for it in inv.line_items %}
+    <tr>
+      <td>{{ loop.index }}</td><td>{{ it.description }}</td><td class="r">{{ f.qty(it.quantity) }}</td>
+      <td class="r">{{ f.money(it.unit_price) }}</td><td class="r">{{ f.money(it.line_total) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<div class="bottom">
+  <div class="qr">{% if qr %}<img src="{{ qr }}" alt="">{% endif %}</div>
+  <table class="totals">
+    <tr><td>{{ T.subtotal }}</td><td class="r">{{ f.money(inv.subtotal) }} {{ spec.currency_label }}</td></tr>
+    <tr><td>{{ T.vat }} ({{ f.pct(inv.vat_rate) }})</td><td class="r">{{ f.money(inv.vat_amount) }} {{ spec.currency_label }}</td></tr>
+    <tr class="grand"><td>{{ T.total }}</td><td class="r">{{ f.money(inv.total) }} {{ spec.currency_label }}</td></tr>
+  </table>
+</div>
+
+<div class="foot">{{ T.thanks }}</div>
+</body>
+</html>

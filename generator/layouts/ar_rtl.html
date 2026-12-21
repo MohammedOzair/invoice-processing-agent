@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<style>
+{{ font_css | safe }}
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 14mm 15mm;
+  font-family: '{{ spec.arabic_font }}', serif;
+  font-size: 11pt; line-height: 1.35; color: #111;
+}
+.ltr { direction: ltr; unicode-bidi: embed; }
+.head { text-align: center; border: 2px solid #2d5016; border-radius: 3mm; padding: 4mm; }
+.head .seller-name { font-size: 17pt; font-weight: 700; color: #2d5016; }
+h1 { text-align: center; font-size: 20pt; margin: 5mm 0 4mm; color: #2d5016; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5mm 8mm; margin-bottom: 5mm; }
+.grid .k { color: #555; }
+.box { border: 1px solid #bbb; padding: 3mm 4mm; margin-bottom: 5mm; }
+.box .t { font-weight: 700; color: #2d5016; margin-bottom: 1mm; }
+table.items { width: 100%; border-collapse: collapse; }
+table.items th, table.items td { border: 1px solid #999; padding: 1.4mm 2mm; }
+table.items th { background: #e8f0e0; }
+.c { text-align: center; }
+.end { text-align: left; }
+.bottom { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 5mm; }
+.totals { border-collapse: collapse; min-width: 85mm; }
+.totals td { border: 1px solid #999; padding: 1.5mm 3mm; }
+.totals tr.grand td { background: #2d5016; color: #fff; font-weight: 700; }
+.qr img { width: 30mm; height: 30mm; }
+.foot { margin-top: 8mm; text-align: center; color: #666; }
+</style>
+</head>
+<body>
+<div class="head">
+  <div class="seller-name">{{ inv.seller_name }}</div>
+  <div>{{ inv.seller_address }}</div>
+  <div>{{ T.vat_no }}: <span class="ltr">{{ inv.seller_vat_number }}</span></div>
+</div>
+
+<h1>{{ T.title }}</h1>
+
+<div class="grid">
+  <div><span class="k">{{ T.invoice_no }}:</span> <span class="ltr">{{ inv.invoice_number }}</span></div>
+  <div><span class="k">{{ T.issue_date }}:</span> <span class="ltr">{{ f.date(inv.issue_date) }}</span></div>
+  {% if inv.po_number %}<div><span class="k">{{ T.po }}:</span> <span class="ltr">{{ inv.po_number }}</span></div>{% endif %}
+  {% if inv.due_date %}<div><span class="k">{{ T.due_date }}:</span> <span class="ltr">{{ f.date(inv.due_date) }}</span></div>{% endif %}
+</div>
+
+<div class="box">
+  <div class="t">{{ T.buyer }}</div>
+  <div>{{ inv.buyer_name }}</div>
+  <div>{{ inv.buyer_address }}</div>
+  {% if inv.buyer_vat_number %}<div>{{ T.vat_no }}: <span class="ltr">{{ inv.buyer_vat_number }}</span></div>{% endif %}
+</div>
+
+<table class="items">
+  <thead><tr>
+    <th class="c">{{ T.no }}</th><th>{{ T.desc }}</th><th class="c">{{ T.qty }}</th>
+    <th class="c">{{ T.unit_price }}</th><th class="c">{{ T.amount }}</th>
+  </tr></thead>
+  <tbody>
+  {% for it in inv.line_items %}
+    <tr>
+      <td class="c">{{ f.num(loop.index, 0) }}</td><td>{{ it.description }}</td>
+      <td class="c ltr">{{ f.qty(it.quantity) }}</td>
+      <td class="end ltr">{{ f.money(it.unit_price) }}</td><td class="end ltr">{{ f.money(it.line_total) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<div class="bottom">
+  <table class="totals">
+    <tr><td>{{ T.subtotal }}</td><td class="end"><span class="ltr">{{ f.money(inv.subtotal) }}</span> {{ spec.currency_label }}</td></tr>
+    <tr><td>{{ T.vat }} ({{ f.pct(inv.vat_rate) }})</td><td class="end"><span class="ltr">{{ f.money(inv.vat_amount) }}</span> {{ spec.currency_label }}</td></tr>
+    <tr class="grand"><td>{{ T.total }}</td><td class="end"><span class="ltr">{{ f.money(inv.total) }}</span> {{ spec.currency_label }}</td></tr>
+  </table>
+  <div class="qr">{% if qr %}<img src="{{ qr }}" alt="">{% endif %}</div>
+</div>
+
+<div class="foot">{{ T.thanks }}</div>
+</body>
+</html>

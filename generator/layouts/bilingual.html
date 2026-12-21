@@ -1,0 +1,108 @@
+<!doctype html>
+{# Saudi-style bilingual: every heading in English (left) and Arabic (right).
+   Data values are in one language (spec.lang). Test-only layout. #}
+<html lang="{{ spec.lang }}" dir="ltr">
+<head>
+<meta charset="utf-8">
+<style>
+{{ font_css | safe }}
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 12mm 12mm;
+  font-family: {{ "Georgia, serif" if spec.latin_font == "serif" else "Arial, Helvetica, sans-serif" }}, '{{ spec.arabic_font }}';
+  font-size: 9.5pt; color: #222;
+}
+.ar { font-family: '{{ spec.arabic_font }}', serif; direction: rtl; }
+.val { {% if spec.lang == "ar" %}font-family: '{{ spec.arabic_font }}', serif; direction: rtl;{% endif %} }
+.num { direction: ltr; unicode-bidi: embed; }
+.hdr { display: flex; justify-content: space-between; align-items: center; background: #f3f0ea; padding: 4mm 5mm; border-top: 4px solid #8a5a00; }
+.hdr .name { font-size: 14pt; font-weight: 700; }
+.title { text-align: center; margin: 4mm 0; font-size: 15pt; font-weight: 700; }
+.title .ar { font-size: 17pt; }
+.bi { display: flex; justify-content: space-between; gap: 3mm; }
+.bi .ar { text-align: right; }
+table.kv { width: 100%; border-collapse: collapse; margin-bottom: 4mm; }
+table.kv td { border: 1px solid #c9c2b5; padding: 1.4mm 2mm; vertical-align: top; }
+table.kv td.k { background: #faf8f4; width: 23%; }
+table.items { width: 100%; border-collapse: collapse; }
+table.items th { background: #8a5a00; color: #fff; padding: 1.5mm 2mm; font-weight: 600; }
+table.items th .ar { display: block; font-weight: 400; }
+table.items td { border-bottom: 1px solid #ddd; padding: 1.6mm 2mm; }
+.r { text-align: right; }
+.c { text-align: center; }
+.bottom { display: flex; justify-content: flex-end; margin-top: 4mm; }
+table.totals { border-collapse: collapse; min-width: 105mm; }
+table.totals td { border: 1px solid #c9c2b5; padding: 1.5mm 2.5mm; }
+table.totals tr.grand td { background: #8a5a00; color: #fff; font-weight: 700; }
+.qr img { width: 28mm; height: 28mm; display: block; }
+</style>
+</head>
+<body>
+<div class="hdr">
+  <div>
+    <div class="name val">{{ inv.seller_name }}</div>
+    <div class="val">{{ inv.seller_address }}</div>
+    <div>VAT No. / <span class="ar">{{ AR.vat_no }}</span>: <span class="num">{{ inv.seller_vat_number }}</span></div>
+  </div>
+  <div class="qr">{% if qr %}<img src="{{ qr }}" alt="">{% endif %}</div>
+</div>
+
+<div class="title bi"><span>{{ EN.title }}</span><span class="ar">{{ AR.title }}</span></div>
+
+<table class="kv">
+  <tr>
+    <td class="k"><div class="bi"><span>{{ EN.invoice_no }}</span><span class="ar">{{ AR.invoice_no }}</span></div></td>
+    <td class="num">{{ inv.invoice_number }}</td>
+    <td class="k"><div class="bi"><span>{{ EN.issue_date }}</span><span class="ar">{{ AR.issue_date }}</span></div></td>
+    <td class="num">{{ f.date(inv.issue_date) }}</td>
+  </tr>
+  <tr>
+    <td class="k"><div class="bi"><span>{{ EN.po }}</span><span class="ar">{{ AR.po }}</span></div></td>
+    <td class="num">{{ inv.po_number or "-" }}</td>
+    <td class="k"><div class="bi"><span>{{ EN.due_date }}</span><span class="ar">{{ AR.due_date }}</span></div></td>
+    <td class="num">{{ f.date(inv.due_date) or "-" }}</td>
+  </tr>
+  <tr>
+    <td class="k"><div class="bi"><span>{{ EN.buyer }}</span><span class="ar">{{ AR.buyer }}</span></div></td>
+    <td colspan="3" class="val">{{ inv.buyer_name }} — {{ inv.buyer_address }}</td>
+  </tr>
+  {% if inv.buyer_vat_number %}
+  <tr>
+    <td class="k"><div class="bi"><span>Buyer VAT No.</span><span class="ar">الرقم الضريبي للعميل</span></div></td>
+    <td colspan="3" class="num">{{ inv.buyer_vat_number }}</td>
+  </tr>
+  {% endif %}
+</table>
+
+<table class="items">
+  <thead><tr>
+    <th class="c">{{ EN.no }}<span class="ar">{{ AR.no }}</span></th>
+    <th>{{ EN.desc }}<span class="ar">{{ AR.desc }}</span></th>
+    <th class="c">{{ EN.qty }}<span class="ar">{{ AR.qty }}</span></th>
+    <th class="r">{{ EN.unit_price }}<span class="ar">{{ AR.unit_price }}</span></th>
+    <th class="r">{{ EN.amount }}<span class="ar">{{ AR.amount }}</span></th>
+  </tr></thead>
+  <tbody>
+  {% for it in inv.line_items %}
+    <tr>
+      <td class="c">{{ loop.index }}</td><td class="val">{{ it.description }}</td>
+      <td class="c num">{{ f.qty(it.quantity) }}</td>
+      <td class="r num">{{ f.money(it.unit_price) }}</td><td class="r num">{{ f.money(it.line_total) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<div class="bottom">
+  <table class="totals">
+    <tr><td><div class="bi"><span>{{ EN.subtotal }}</span><span class="ar">{{ AR.subtotal }}</span></div></td>
+        <td class="r"><span class="num">{{ f.money(inv.subtotal) }}</span> {{ spec.currency_label }}</td></tr>
+    <tr><td><div class="bi"><span>{{ EN.vat }} ({{ f.pct(inv.vat_rate) }})</span><span class="ar">{{ AR.vat }}</span></div></td>
+        <td class="r"><span class="num">{{ f.money(inv.vat_amount) }}</span> {{ spec.currency_label }}</td></tr>
+    <tr class="grand"><td><div class="bi"><span>{{ EN.total }}</span><span class="ar">{{ AR.total }}</span></div></td>
+        <td class="r"><span class="num">{{ f.money(inv.total) }}</span> {{ spec.currency_label }}</td></tr>
+  </table>
+</div>
+</body>
+</html>
