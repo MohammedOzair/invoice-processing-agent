@@ -1,0 +1,79 @@
+<!doctype html>
+{# Receipt-style layout (val), English or Arabic (spec.lang). Differs from every
+   train layout on purpose: a narrow centred column, header fields as one
+   "label: value" per line, no items table — each item is a description line
+   followed by "qty x price ... total", totals right under the items. #}
+{% set ar = spec.lang == "ar" %}
+{% set L = {
+  "en": {"title": "TAX INVOICE", "no": "Inv #", "date": "Date", "due": "Due", "po": "PO Ref",
+         "vat": "VAT Reg", "to": "Customer", "sub": "Taxable Amount", "tax": "VAT",
+         "total": "TOTAL", "list": "ITEMS", "thanks": "Thank you"},
+  "ar": {"title": "فاتورة ضريبية", "no": "رقم", "date": "التاريخ", "due": "الاستحقاق", "po": "مرجع الشراء",
+         "vat": "ض.ق.م", "to": "العميل", "sub": "المبلغ الخاضع للضريبة", "tax": "الضريبة",
+         "total": "الإجمالي", "list": "الأصناف", "thanks": "شكراً لكم"},
+}[spec.lang] %}
+<html lang="{{ spec.lang }}" dir="{{ 'rtl' if ar else 'ltr' }}">
+<head>
+<meta charset="utf-8">
+<style>
+{{ font_css | safe }}
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 10mm 0;
+  font-family: {{ "'" ~ spec.arabic_font ~ "', serif" if ar else "'Courier New', Courier, monospace" }};
+  font-size: 9pt; line-height: 1.25; color: #000;
+}
+.paper { width: 120mm; margin: 0 auto; }
+.ltr { direction: ltr; unicode-bidi: embed; }
+.c { text-align: center; }
+.name { font-size: 12pt; font-weight: 700; }
+.title { font-size: 11pt; font-weight: 700; margin: 2mm 0 1mm; letter-spacing: {{ "0" if ar else "2px" }}; }
+.rule { border-top: 1px dashed #000; margin: 2mm 0; }
+.line { display: flex; justify-content: space-between; gap: 3mm; }
+.item .d { margin-top: 1mm; }
+.item .line { color: #333; }
+.big { font-size: 11pt; font-weight: 700; }
+.qr { margin-top: 3mm; }
+.qr img { width: 26mm; height: 26mm; }
+</style>
+</head>
+<body>
+<div class="paper">
+  <div class="c">
+    <div class="name">{{ inv.seller_name }}</div>
+    <div>{{ inv.seller_address }}</div>
+    <div>{{ L.vat }}: <span class="ltr">{{ inv.seller_vat_number }}</span></div>
+    <div class="title">{{ L.title }}</div>
+  </div>
+  <div class="rule"></div>
+  <div class="line"><span>{{ L.no }}:</span><span class="ltr">{{ inv.invoice_number }}</span></div>
+  <div class="line"><span>{{ L.date }}:</span><span class="ltr">{{ f.date(inv.issue_date) }}</span></div>
+  {% if inv.due_date %}<div class="line"><span>{{ L.due }}:</span><span class="ltr">{{ f.date(inv.due_date) }}</span></div>{% endif %}
+  {% if inv.po_number %}<div class="line"><span>{{ L.po }}:</span><span class="ltr">{{ inv.po_number }}</span></div>{% endif %}
+  <div class="rule"></div>
+  <div>{{ L.to }}: {{ inv.buyer_name }}</div>
+  <div>{{ inv.buyer_address }}</div>
+  {% if inv.buyer_vat_number %}<div>{{ L.vat }}: <span class="ltr">{{ inv.buyer_vat_number }}</span></div>{% endif %}
+  <div class="rule"></div>
+  <div class="c">{{ L.list }}</div>
+  {% for it in inv.line_items %}
+  <div class="item">
+    <div class="d">{{ it.description }}</div>
+    <div class="line">
+      <span class="ltr">{{ f.qty(it.quantity) }} x {{ f.money(it.unit_price) }}</span>
+      <span class="ltr">{{ f.money(it.line_total) }}</span>
+    </div>
+  </div>
+  {% endfor %}
+  <div class="rule"></div>
+  <div class="line"><span>{{ L.sub }}</span><span class="ltr">{{ f.money(inv.subtotal) }}</span></div>
+  <div class="line"><span>{{ L.tax }} {{ f.pct(inv.vat_rate) }}</span><span class="ltr">{{ f.money(inv.vat_amount) }}</span></div>
+  <div class="rule"></div>
+  <div class="line big"><span>{{ L.total }} {{ spec.currency_label }}</span><span class="ltr">{{ f.money(inv.total) }}</span></div>
+  <div class="rule"></div>
+  <div class="c">{{ L.thanks }}</div>
+  {% if qr %}<div class="c qr"><img src="{{ qr }}" alt=""></div>{% endif %}
+</div>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!doctype html>
+{# Minimal English layout (train). Differs from en_classic on purpose:
+   seller top-right, values above their labels, amount due shown at the top,
+   no row-number column, columns ordered Description | Rate | Quantity | Line Total,
+   its own wording ("Rate", "Net Amount", "Total Payable"). #}
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<style>
+{{ font_css | safe }}
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 14mm 16mm;
+  font-family: {{ "Georgia, 'Times New Roman', serif" if spec.latin_font == "serif" else "Helvetica, Arial, sans-serif" }};
+  font-size: 9.5pt; color: #222;
+}
+.top { display: flex; justify-content: space-between; align-items: flex-start; }
+.title { font-size: 30pt; font-weight: 300; color: #0b7a75; line-height: 1; }
+.subtitle { margin-top: 1.5mm; letter-spacing: 3px; font-size: 8pt; color: #888; }
+.seller { text-align: right; }
+.seller .name { font-weight: 700; font-size: 11pt; }
+.seller div { margin-top: 0.6mm; }
+.strip { display: flex; margin: 8mm 0 6mm; border-top: 1px solid #ccc; border-bottom: 1px solid #ccc; }
+.strip > div { flex: 1; padding: 3mm 0; }
+.strip .v { font-size: 10.5pt; font-weight: 600; }
+.strip .l { font-size: 7.5pt; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-top: 0.8mm; }
+.strip .due { flex: 1.3; background: #0b7a75; color: #fff; padding: 3mm 4mm; }
+.strip .due .l { color: #d3efed; }
+.strip .due .v { font-size: 13pt; }
+.row { display: flex; justify-content: space-between; margin-bottom: 6mm; }
+.k { font-size: 7.5pt; color: #888; text-transform: uppercase; letter-spacing: 1px; }
+table.items { width: 100%; border-collapse: collapse; }
+table.items th { text-align: left; font-size: 7.5pt; color: #888; text-transform: uppercase; letter-spacing: 1px;
+                 font-weight: 400; padding: 0 0 2mm; border-bottom: 2px solid #0b7a75; }
+table.items th.r { text-align: right; }
+table.items td { padding: 2mm 0; }
+table.items tr:nth-child(even) td { background: #f6f9f9; }
+.r { text-align: right; }
+.bottom { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 5mm; }
+table.totals { border-collapse: collapse; min-width: 80mm; }
+table.totals td { padding: 1.3mm 0; }
+table.totals tr.grand td { border-top: 1px solid #222; font-weight: 700; padding-top: 2mm; }
+.qr img { width: 27mm; height: 27mm; }
+.foot { margin-top: 8mm; font-size: 8pt; color: #999; }
+</style>
+</head>
+<body>
+<div class="top">
+  <div>
+    <div class="title">Invoice</div>
+    <div class="subtitle">TAX INVOICE</div>
+  </div>
+  <div class="seller">
+    <div class="name">{{ inv.seller_name }}</div>
+    <div>{{ inv.seller_address }}</div>
+    <div>VAT Registration No. {{ inv.seller_vat_number }}</div>
+  </div>
+</div>
+
+<div class="strip">
+  <div><div class="v">{{ inv.invoice_number }}</div><div class="l">Invoice Number</div></div>
+  <div><div class="v">{{ f.date(inv.issue_date) }}</div><div class="l">Date of Issue</div></div>
+  <div><div class="v">{{ f.date(inv.due_date) or "On receipt" }}</div><div class="l">Payment Due</div></div>
+  <div class="due"><div class="v">{{ spec.currency_label }} {{ f.money(inv.total) }}</div><div class="l">Amount Due</div></div>
+</div>
+
+<div class="row">
+  <div>
+    <div class="k">Billed To</div>
+    <div><b>{{ inv.buyer_name }}</b></div>
+    <div>{{ inv.buyer_address }}</div>
+    {% if inv.buyer_vat_number %}<div>VAT Registration No. {{ inv.buyer_vat_number }}</div>{% endif %}
+  </div>
+  {% if inv.po_number %}
+  <div class="r">
+    <div class="k">Your Reference</div>
+    <div>{{ inv.po_number }}</div>
+  </div>
+  {% endif %}
+</div>
+
+<table class="items">
+  <thead><tr>
+    <th>Description</th><th class="r">Rate</th><th class="r">Quantity</th><th class="r">Line Total</th>
+  </tr></thead>
+  <tbody>
+  {% for it in inv.line_items %}
+    <tr>
+      <td>{{ it.description }}</td><td class="r">{{ f.money(it.unit_price) }}</td>
+      <td class="r">{{ f.qty(it.quantity) }}</td><td class="r">{{ f.money(it.line_total) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<div class="bottom">
+  <div class="qr">{% if qr %}<img src="{{ qr }}" alt="">{% endif %}</div>
+  <table class="totals">
+    <tr><td>Net Amount</td><td class="r">{{ f.money(inv.subtotal) }}</td></tr>
+    <tr><td>VAT @ {{ f.pct(inv.vat_rate) }}</td><td class="r">{{ f.money(inv.vat_amount) }}</td></tr>
+    <tr class="grand"><td>Total Payable ({{ spec.currency_label }})</td><td class="r">{{ f.money(inv.total) }}</td></tr>
+  </table>
+</div>
+
+<div class="foot">Please quote the invoice number with your payment.</div>
+</body>
+</html>

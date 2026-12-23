@@ -1,0 +1,95 @@
+<!doctype html>
+{# Arabic form-style layout (train). Differs from ar_rtl on purpose:
+   every field is a bordered cell with its label in a shaded band above the value,
+   seller and buyer side by side, QR in the header, no row-number column,
+   totals as a row of three boxes, and its own wording ("البيان", "العدد",
+   "تاريخ الإصدار", "المبلغ المستحق"). #}
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<style>
+{{ font_css | safe }}
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 12mm 13mm;
+  font-family: '{{ spec.arabic_font }}', serif;
+  font-size: 10.5pt; line-height: 1.3; color: #1b1b1b;
+}
+.ltr { direction: ltr; unicode-bidi: embed; }
+.head { display: flex; justify-content: space-between; align-items: center;
+        border-bottom: 3px double #6b2737; padding-bottom: 3mm; }
+.head .name { font-size: 16pt; font-weight: 700; color: #6b2737; }
+.head h1 { margin: 1mm 0 0; font-size: 14pt; color: #444; font-weight: 400; }
+.qr img { width: 26mm; height: 26mm; display: block; }
+.cells { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2mm; margin: 4mm 0; }
+.cell { border: 1px solid #b9a3a8; }
+.cell .l { background: #f1e7e9; color: #6b2737; font-size: 9pt; padding: 0.8mm 2.5mm; }
+.cell .v { padding: 1.5mm 2.5mm; min-height: 7mm; }
+.wide { grid-column: span 2; }
+table.items { width: 100%; border-collapse: collapse; }
+table.items th { background: #6b2737; color: #fff; font-weight: 400; padding: 1.5mm 2mm; border: 1px solid #6b2737; }
+table.items td { border: 1px solid #b9a3a8; padding: 1.3mm 2mm; }
+.num { text-align: left; }
+.c { text-align: center; }
+.sums { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 2mm; margin-top: 4mm; }
+.sums .cell .v { font-size: 12pt; text-align: center; }
+.sums .grand { border-color: #6b2737; }
+.sums .grand .l { background: #6b2737; color: #fff; }
+.sums .grand .v { font-weight: 700; }
+.foot { margin-top: 6mm; font-size: 9pt; color: #777; text-align: center; }
+</style>
+</head>
+<body>
+<div class="head">
+  <div>
+    <div class="name">{{ inv.seller_name }}</div>
+    <h1>فاتورة ضريبية</h1>
+  </div>
+  <div class="qr">{% if qr %}<img src="{{ qr }}" alt="">{% endif %}</div>
+</div>
+
+<div class="cells">
+  <div class="cell"><div class="l">رقم الفاتورة</div><div class="v"><span class="ltr">{{ inv.invoice_number }}</span></div></div>
+  <div class="cell"><div class="l">تاريخ الإصدار</div><div class="v"><span class="ltr">{{ f.date(inv.issue_date) }}</span></div></div>
+  <div class="cell"><div class="l">تاريخ السداد</div><div class="v"><span class="ltr">{{ f.date(inv.due_date) or "—" }}</span></div></div>
+  <div class="cell"><div class="l">أمر الشراء</div><div class="v"><span class="ltr">{{ inv.po_number or "—" }}</span></div></div>
+
+  <div class="cell wide"><div class="l">بيانات المورد</div><div class="v">
+    {{ inv.seller_name }}<br>{{ inv.seller_address }}<br>
+    رقم التسجيل الضريبي: <span class="ltr">{{ inv.seller_vat_number }}</span>
+  </div></div>
+  <div class="cell wide"><div class="l">بيانات العميل</div><div class="v">
+    {{ inv.buyer_name }}<br>{{ inv.buyer_address }}
+    {% if inv.buyer_vat_number %}<br>رقم التسجيل الضريبي: <span class="ltr">{{ inv.buyer_vat_number }}</span>{% endif %}
+  </div></div>
+</div>
+
+<table class="items">
+  <thead><tr>
+    <th>البيان</th><th class="c">سعر الوحدة</th><th class="c">العدد</th><th class="c">الإجمالي</th>
+  </tr></thead>
+  <tbody>
+  {% for it in inv.line_items %}
+    <tr>
+      <td>{{ it.description }}</td>
+      <td class="num"><span class="ltr">{{ f.money(it.unit_price) }}</span></td>
+      <td class="c"><span class="ltr">{{ f.qty(it.quantity) }}</span></td>
+      <td class="num"><span class="ltr">{{ f.money(it.line_total) }}</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<div class="sums">
+  <div class="cell"><div class="l">الإجمالي غير شامل الضريبة</div>
+    <div class="v"><span class="ltr">{{ f.money(inv.subtotal) }}</span> {{ spec.currency_label }}</div></div>
+  <div class="cell"><div class="l">ضريبة القيمة المضافة {{ f.pct(inv.vat_rate) }}</div>
+    <div class="v"><span class="ltr">{{ f.money(inv.vat_amount) }}</span> {{ spec.currency_label }}</div></div>
+  <div class="cell grand"><div class="l">المبلغ المستحق</div>
+    <div class="v"><span class="ltr">{{ f.money(inv.total) }}</span> {{ spec.currency_label }}</div></div>
+</div>
+
+<div class="foot">هذه الفاتورة صادرة إلكترونياً ولا تحتاج إلى توقيع</div>
+</body>
+</html>

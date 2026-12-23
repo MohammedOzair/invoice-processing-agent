@@ -27,8 +27,17 @@ CENT = Decimal("0.01")
 VAT_RATE = Decimal("0.15")
 
 Lang = Literal["en", "ar"]
-Layout = Literal["en_classic", "ar_rtl", "bilingual"]
-LAYOUTS: tuple[Layout, ...] = ("en_classic", "ar_rtl", "bilingual")
+Layout = Literal["en_classic", "ar_rtl", "en_modern", "ar_boxed", "compact", "bilingual"]
+LAYOUTS: tuple[Layout, ...] = ("en_classic", "ar_rtl", "en_modern", "ar_boxed", "compact", "bilingual")
+# Language(s) of the printed data for each layout. Two entries = picked at random per invoice.
+LAYOUT_LANGS: dict[Layout, tuple[Lang, ...]] = {
+    "en_classic": ("en",),
+    "ar_rtl": ("ar",),
+    "en_modern": ("en",),
+    "ar_boxed": ("ar",),
+    "compact": ("en", "ar"),
+    "bilingual": ("en", "ar"),
+}
 
 
 def q2(x: Decimal) -> Decimal:
@@ -219,12 +228,8 @@ def _faker(lang: Lang, seed: int) -> Faker:
 
 
 def sample_invoice(rng: random.Random, layout: Layout) -> tuple[InvoiceLabel, RenderSpec]:
-    if layout == "en_classic":
-        lang: Lang = "en"
-    elif layout == "ar_rtl":
-        lang = "ar"
-    else:
-        lang = rng.choice(["en", "ar"])
+    langs = LAYOUT_LANGS[layout]
+    lang: Lang = langs[0] if len(langs) == 1 else rng.choice(langs)
 
     fake = _faker(lang, rng.getrandbits(32))
 
@@ -259,7 +264,7 @@ def sample_invoice(rng: random.Random, layout: Layout) -> tuple[InvoiceLabel, Re
     )
 
     has_qr = rng.random() < 0.8
-    arabic_side = layout != "en_classic"
+    arabic_side = lang == "ar" or layout == "bilingual"  # is any Arabic printed?
     spec = RenderSpec(
         layout=layout,
         lang=lang,

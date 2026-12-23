@@ -9,7 +9,7 @@
 @page { size: A4; margin: 0; }
 * { box-sizing: border-box; }
 body {
-  margin: 0; padding: 12mm 12mm;
+  margin: 0; padding: 10mm 12mm;
   font-family: {{ "Georgia, serif" if spec.latin_font == "serif" else "Arial, Helvetica, sans-serif" }}, '{{ spec.arabic_font }}';
   font-size: 9.5pt; color: #222;
 }
@@ -18,17 +18,17 @@ body {
 .num { direction: ltr; unicode-bidi: embed; }
 .hdr { display: flex; justify-content: space-between; align-items: center; background: #f3f0ea; padding: 4mm 5mm; border-top: 4px solid #8a5a00; }
 .hdr .name { font-size: 14pt; font-weight: 700; }
-.title { text-align: center; margin: 4mm 0; font-size: 15pt; font-weight: 700; }
+.title { text-align: center; margin: 3mm 0; font-size: 15pt; font-weight: 700; }
 .title .ar { font-size: 17pt; }
 .bi { display: flex; justify-content: space-between; gap: 3mm; }
 .bi .ar { text-align: right; }
-table.kv { width: 100%; border-collapse: collapse; margin-bottom: 4mm; }
+table.kv { width: 100%; border-collapse: collapse; margin-bottom: 3mm; }
 table.kv td { border: 1px solid #c9c2b5; padding: 1.4mm 2mm; vertical-align: top; }
 table.kv td.k { background: #faf8f4; width: 23%; }
 table.items { width: 100%; border-collapse: collapse; }
 table.items th { background: #8a5a00; color: #fff; padding: 1.5mm 2mm; font-weight: 600; }
 table.items th .ar { display: block; font-weight: 400; }
-table.items td { border-bottom: 1px solid #ddd; padding: 1.6mm 2mm; }
+table.items td { border-bottom: 1px solid #ddd; padding: 1.1mm 2mm; }
 .r { text-align: right; }
 .c { text-align: center; }
 .bottom { display: flex; justify-content: flex-end; margin-top: 4mm; }

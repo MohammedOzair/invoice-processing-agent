@@ -11,8 +11,12 @@ Output (under --out, default data/synthetic):
     manifest.csv            one row per invoice; the source of truth for what's in the set
 
 Determinism: invoice i is generated from Random(f"{seed}:{i}"), so invoice 7 is identical
-whether you build 20 or 2000. Split is by layout: --test-layout is test-only, so no
-test layout leaks into train/val.
+whether you build 20 or 2000.
+
+Split is by layout: every layout belongs to exactly one split. --val-layouts and
+--test-layouts name theirs; every other layout is train. So val and test scores both
+measure performance on invoice designs never seen in training, and nothing tuned on
+val has seen a test layout.
 """
 
 from __future__ import annotations
@@ -30,12 +34,25 @@ from generator.sample import LAYOUTS, sample_invoice
 
 NOISE_WEIGHTS = {"none": 0.2, "light": 0.5, "heavy": 0.3}
 MANIFEST_COLS = ["id", "layout", "lang", "has_qr", "noise", "split", "n_items", "digits", "date_fmt"]
+DEFAULT_VAL_LAYOUTS = "compact"
+DEFAULT_TEST_LAYOUTS = "bilingual"
 
 
-def assign_split(layout: str, test_layout: str, val_frac: float, rng: random.Random) -> str:
-    if layout == test_layout:
+def layout_list(arg: str) -> set[str]:
+    """Parse a comma-separated --*-layouts value."""
+    names = {x.strip() for x in arg.split(",") if x.strip()}
+    unknown = names - set(LAYOUTS)
+    if unknown:
+        raise argparse.ArgumentTypeError(f"unknown layout(s) {sorted(unknown)}; choose from {list(LAYOUTS)}")
+    return names
+
+
+def assign_split(layout: str, val_layouts: set[str], test_layouts: set[str]) -> str:
+    if layout in test_layouts:
         return "test"
-    return "val" if rng.random() < val_frac else "train"
+    if layout in val_layouts:
+        return "val"
+    return "train"
 
 
 def main() -> None:
@@ -45,9 +62,15 @@ def main() -> None:
     ap.add_argument("--start", type=int, default=0, help="first index; lets you extend a set without regenerating")
     ap.add_argument("--out", type=Path, default=Path("data/synthetic"))
     ap.add_argument("--dpi", type=int, default=200)
-    ap.add_argument("--test-layout", default="bilingual", choices=LAYOUTS)
-    ap.add_argument("--val-frac", type=float, default=0.15)
+    ap.add_argument("--val-layouts", type=layout_list, default=DEFAULT_VAL_LAYOUTS,
+                    help=f"comma-separated layouts for val (default: {DEFAULT_VAL_LAYOUTS})")
+    ap.add_argument("--test-layouts", type=layout_list, default=DEFAULT_TEST_LAYOUTS,
+                    help=f"comma-separated layouts for test (default: {DEFAULT_TEST_LAYOUTS})")
     args = ap.parse_args()
+    if args.val_layouts & args.test_layouts:
+        ap.error(f"layouts in both val and test: {sorted(args.val_layouts & args.test_layouts)}")
+    if not set(LAYOUTS) - args.val_layouts - args.test_layouts:
+        ap.error("no layouts left for train")
 
     dirs = {k: args.out / k for k in ("labels", "images", "images_clean", "pdfs", "meta")}
     for d in dirs.values():
@@ -63,7 +86,7 @@ def main() -> None:
             layout = rng.choice(LAYOUTS)
             label, spec = sample_invoice(rng, layout)
             noise_level = rng.choices(list(NOISE_WEIGHTS), weights=list(NOISE_WEIGHTS.values()))[0]
-            split = assign_split(layout, args.test_layout, args.val_frac, rng)
+            split = assign_split(layout, args.val_layouts, args.test_layouts)
 
             pdf = r.pdf(r.html(label, spec))
             clean = r.png(pdf)
